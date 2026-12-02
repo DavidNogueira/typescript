@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react'
-import type { NewRecipe, RecipeKind } from '../types/recipe'
+import type { NewRecipe, Recipe, RecipeKind } from '../types/recipe'
 import { BimbyStepsField } from './BimbyStepsField'
-import { createEmptyStep, toBimbyStep, type BimbyStepFormValues } from './bimbyStepForm'
+import { createEmptyStep, fromBimbyStep, toBimbyStep, type BimbyStepFormValues } from './bimbyStepForm'
 
 // ─────────────────────────────────────────────────────────────
 // 1. AS PROPS: UMA FUNÇÃO COMO PROP
@@ -17,8 +17,30 @@ import { createEmptyStep, toBimbyStep, type BimbyStepFormValues } from './bimbyS
 //   • aqui dentro, só posso chamar onAdd(...) com um NewRecipe válido;
 //   • no App, só posso passar uma função que aceite um NewRecipe.
 // ─────────────────────────────────────────────────────────────
+//
+// ── FEATURE 5 ────────────────────────────────────────────────
+// O formulário passa a servir para CRIAR e para EDITAR.
+//
+// • `onAdd` passou a chamar-se `onSubmit`: já não é só "adicionar".
+//   O tipo continua igual: o formulário entrega SEMPRE um NewRecipe
+//   (sem id). Quem decide se é uma receita nova ou a atualização de
+//   uma existente é o App, que é quem sabe o id.
+//
+// • `recipeToEdit: Recipe | null` → a receita a editar, ou null se
+//   estivermos a criar uma nova.
+//   PORQUE `| null` E NÃO `recipeToEdit?: Recipe`?
+//     `?`       → "podes nem passar esta prop" (fácil esquecer-te dela)
+//     `| null`  → "tens SEMPRE de passar, e dizer explicitamente que
+//                  não há nada a editar"
+//   Escolhemos `| null` porque o App guarda o estado de edição como
+//   `Recipe | null`, e assim passa-o diretamente, sem conversões.
+//
+// • `onCancel: () => void` → uma função sem parâmetros. Só serve para
+//   avisar o App de que o utilizador desistiu de editar.
 type RecipeFormProps = {
-  onAdd: (recipe: NewRecipe) => void
+  recipeToEdit: Recipe | null
+  onSubmit: (recipe: NewRecipe) => void
+  onCancel: () => void
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -69,6 +91,28 @@ const emptyValues: RecipeFormValues = {
   bimbySteps: [createEmptyStep()],
 }
 
+// ── FEATURE 5 ────────────────────────────────────────────────
+// Para EDITAR, temos de fazer o caminho inverso do submit:
+// Recipe (números, arrays, união) → RecipeFormValues (strings).
+// Repara no narrowing pelo `kind`: só uma receita Bimby tem passos
+// para converter com fromBimbyStep.
+function toFormValues(recipe: Recipe): RecipeFormValues {
+  const common = {
+    title: recipe.title,
+    description: recipe.description,
+    prepTimeMinutes: String(recipe.prepTimeMinutes),
+    servings: String(recipe.servings),
+    ingredients: recipe.ingredients.join('\n'),
+    // notes é `string | undefined` → no formulário é sempre string
+    notes: recipe.notes ?? '',
+  }
+
+  if (recipe.kind === 'bimby') {
+    return { ...common, kind: 'bimby', traditionalSteps: '', bimbySteps: recipe.steps.map(fromBimbyStep) }
+  }
+  return { ...common, kind: 'traditional', traditionalSteps: recipe.steps.join('\n'), bimbySteps: [createEmptyStep()] }
+}
+
 // Pequena função auxiliar: "texto com várias linhas" → string[]
 // Os tipos dos parâmetros e do retorno são o "contrato" da função. isto quer dizer que,
 // se alguém mudar a função para devolver um número, o TS dá erro AQUI e não lá longe no handleSubmit.
@@ -79,7 +123,9 @@ function linesToArray(text: string): string[] {
     .filter((line) => line !== '')
 }
 
-export function RecipeForm({ onAdd }: RecipeFormProps) {
+export function RecipeForm({ recipeToEdit, onSubmit, onCancel }: RecipeFormProps) {
+  const isEditing = recipeToEdit !== null
+
   // ─────────────────────────────────────────────────────────────
   // 3. useState<T>
   //
@@ -92,7 +138,25 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
   //   useState([])           → never[]  (array de "nada", inútil!)
   //   useState<string[]>([]) → string[] ✅
   // ─────────────────────────────────────────────────────────────
-  const [values, setValues] = useState<RecipeFormValues>(emptyValues)
+  //
+  // ── FEATURE 5 ──────────────────────────────────────────────
+  // Agora o valor inicial depende de estarmos a editar ou não. Usamos
+  // a forma com FUNÇÃO (a "inicialização preguiçosa" da feature 4):
+  // o tipo `S | (() => S)` aceita-a, e o React só a chama uma vez.
+  const [values, setValues] = useState<RecipeFormValues>(() =>
+    recipeToEdit ? toFormValues(recipeToEdit) : emptyValues,
+  )
+
+  // ── FEATURE 5: Partial<T> outra vez ────────────────────────
+  // Em vez de escrever `setValues({ ...values, title: ... })` em cada
+  // input, passamos só o que mudou: `update({ title: ... })`.
+  //
+  // E usamos a forma com função do setValues (o lado direito do
+  // SetStateAction: `(prevState: S) => S`). `prev` é sempre o estado
+  // mais recente, mesmo que haja várias atualizações seguidas.
+  function update(changes: Partial<RecipeFormValues>) {
+    setValues((prev) => ({ ...prev, ...changes }))
+  }
 
   // ─────────────────────────────────────────────────────────────
   // 4. TIPOS DE EVENTOS
@@ -112,7 +176,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
   // feature 3 deu lugar à escolha do tipo de receita.)
   // ─────────────────────────────────────────────────────────────
   function handleNotesChange(event: ChangeEvent<HTMLTextAreaElement>) {
-    setValues({ ...values, notes: event.target.value })
+    update({ notes: event.target.value })
   }
 
   // SubmitEvent<HTMLFormElement> = "evento de submissão de um <form>"
@@ -151,7 +215,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
         ? { ...common, kind: 'bimby', steps: values.bimbySteps.map(toBimbyStep) }
         : { ...common, kind: 'traditional', steps: linesToArray(values.traditionalSteps) }
 
-    onAdd(newRecipe) // entrega a receita ao App
+    onSubmit(newRecipe) // entrega a receita ao App
     setValues(emptyValues) // limpa o formulário
   }
 
@@ -161,7 +225,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="mb-10 space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-stone-900">Nova receita</h2>
+      <h2 className="text-xl font-semibold text-stone-900">{isEditing ? 'Editar receita' : 'Nova receita'}</h2>
 
       <div>
         <label className={labelClass} htmlFor="title">Título</label>
@@ -172,7 +236,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
           value={values.title}
           // Função escrita diretamente no JSX: passa o rato por cima do
           // `event` e vê que o TS já sabe que é ChangeEvent<HTMLInputElement>.
-          onChange={(event) => setValues({ ...values, title: event.target.value })}
+          onChange={(event) => update({ title: event.target.value })}
         />
       </div>
 
@@ -183,7 +247,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
           required
           className={inputClass}
           value={values.description}
-          onChange={(event) => setValues({ ...values, description: event.target.value })}
+          onChange={(event) => update({ description: event.target.value })}
         />
       </div>
 
@@ -198,7 +262,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
             className={inputClass}
             value={values.prepTimeMinutes}
             // Mesmo com type="number", event.target.value é string!
-            onChange={(event) => setValues({ ...values, prepTimeMinutes: event.target.value })}
+            onChange={(event) => update({ prepTimeMinutes: event.target.value })}
           />
         </div>
         <div>
@@ -210,7 +274,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
             required
             className={inputClass}
             value={values.servings}
-            onChange={(event) => setValues({ ...values, servings: event.target.value })}
+            onChange={(event) => update({ servings: event.target.value })}
           />
         </div>
       </div>
@@ -224,7 +288,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
           className={inputClass}
           value={values.ingredients}
           // Aqui o evento é ChangeEvent<HTMLTextAreaElement> (passa o rato por cima)
-          onChange={(event) => setValues({ ...values, ingredients: event.target.value })}
+          onChange={(event) => update({ ingredients: event.target.value })}
         />
       </div>
 
@@ -240,7 +304,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
               type="radio"
               name="kind"
               checked={values.kind === 'bimby'}
-              onChange={() => setValues({ ...values, kind: 'bimby' })}
+              onChange={() => update({ kind: 'bimby' })}
             />
             Bimby
           </label>
@@ -249,7 +313,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
               type="radio"
               name="kind"
               checked={values.kind === 'traditional'}
-              onChange={() => setValues({ ...values, kind: 'traditional' })}
+              onChange={() => update({ kind: 'traditional' })}
             />
             Tradicional
           </label>
@@ -265,7 +329,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
                 BimbyStepFormValues[], o mesmo que o nosso estado guarda. */}
             <BimbyStepsField
               steps={values.bimbySteps}
-              onChange={(bimbySteps) => setValues({ ...values, bimbySteps })}
+              onChange={(bimbySteps) => update({ bimbySteps })}
             />
           </>
         ) : (
@@ -277,7 +341,7 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
               rows={4}
               className={inputClass}
               value={values.traditionalSteps}
-              onChange={(event) => setValues({ ...values, traditionalSteps: event.target.value })}
+              onChange={(event) => update({ traditionalSteps: event.target.value })}
             />
           </>
         )}
@@ -294,12 +358,23 @@ export function RecipeForm({ onAdd }: RecipeFormProps) {
         />
       </div>
 
-      <button
-        type="submit"
-        className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
-      >
-        Adicionar receita
-      </button>
+      <div className="flex gap-3">
+        <button
+          type="submit"
+          className="rounded-lg bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
+        >
+          {isEditing ? 'Guardar alterações' : 'Adicionar receita'}
+        </button>
+        {isEditing && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border border-stone-300 px-4 py-2 font-medium text-stone-700 hover:bg-stone-100"
+          >
+            Cancelar
+          </button>
+        )}
+      </div>
     </form>
   )
 }

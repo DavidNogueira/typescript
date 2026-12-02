@@ -148,6 +148,6 @@ export type RecipeKind = Recipe['kind']
 // ao problema do boolean!).
 //
 // Por isso aplicamos o Omit a CADA lado da união, separadamente.
-// (Vamos voltar a este detalhe na feature 5, com os utility types.)
+// (Feature 5: a demonstração está em src/playground/utility-types.ts, secção 4.)
 // ─────────────────────────────────────────────────────────────
 export type NewRecipe = Omit<BimbyRecipe, 'id'> | Omit<TraditionalRecipe, 'id'>

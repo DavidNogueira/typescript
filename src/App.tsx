@@ -26,24 +26,78 @@ function App() {
     saveRecipes(recipes)
   }, [recipes])
 
-  // Esta função tem de "encaixar" no tipo da prop `onAdd` do formulário:
+  // ── FEATURE 5: A RECEITA QUE ESTÁ A SER EDITADA ─────────────
+  // `Recipe | null`: ou estamos a editar uma receita, ou não (null).
+  //
+  // Aqui o `<Recipe | null>` é OBRIGATÓRIO. Sem ele, `useState(null)`
+  // faria o TS inferir o tipo `null`, e nunca mais poderíamos lá pôr
+  // uma receita. É o mesmo problema do `useState([])` → `never[]`
+  // da feature 2: o valor inicial não chega para o TS adivinhar.
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null)
+
+  // Esta função tem de "encaixar" no tipo da prop `onSubmit` do formulário:
   //   (recipe: NewRecipe) => void
   // Se mudares o parâmetro para `(recipe: Recipe)`, o TS dá erro no
-  // <RecipeForm onAdd={...}>, porque o formulário não tem id para dar.
-  function handleAdd(newRecipe: NewRecipe) {
-    // Aqui é o único sítio onde um NewRecipe "ganha" um id e passa a ser
-    // uma Recipe completa. Exatamente o que tínhamos falado:
+  // <RecipeForm onSubmit={...}>, porque o formulário não tem id para dar.
+  function handleSubmit(newRecipe: NewRecipe) {
+    // ── FEATURE 5: CRIAR OU ATUALIZAR? ───────────────────────
+    // O formulário entrega sempre um NewRecipe (sem id). É aqui que
+    // decidimos que id ele recebe:
+    //   • a editar → o id da receita original (é a MESMA receita);
+    //   • a criar  → um id novo.
+    //
+    // Narrowing de null: depois do `if (editingRecipe)`, o TS sabe que
+    // não é null, por isso deixa-nos ler `editingRecipe.id`.
+    if (editingRecipe) {
+      const updated: Recipe = { ...newRecipe, id: editingRecipe.id }
+      // Forma com função do setRecipes (o `(prevState: S) => S` do
+      // SetStateAction, como prometido na feature 4).
+      setRecipes((prev) => prev.map((recipe) => (recipe.id === updated.id ? updated : recipe)))
+      setEditingRecipe(null)
+      return
+    }
+
+    // Aqui é o único sítio onde um NewRecipe "ganha" um id NOVO.
     // "dá-me uma receita sem id, eu transformo-a numa receita com id".
     const recipe: Recipe = { ...newRecipe, id: crypto.randomUUID() }
-    setRecipes([recipe, ...recipes])
+    setRecipes((prev) => [recipe, ...prev])
+  }
+
+  // Estas duas têm de encaixar em RecipeCardProps['onEdit'] e ['onDelete']:
+  //   (recipe: Recipe) => void
+  function handleEdit(recipe: Recipe) {
+    setEditingRecipe(recipe)
+    window.scrollTo({ top: 0, behavior: 'smooth' }) // o formulário está no topo
+  }
+
+  function handleDelete(recipe: Recipe) {
+    if (!window.confirm(`Apagar "${recipe.title}"?`)) return
+
+    setRecipes((prev) => prev.filter((r) => r.id !== recipe.id))
+
+    // `?.` (optional chaining): "se editingRecipe for null, não tentes
+    // ler o .id; o resultado é simplesmente undefined". Sem o `?.`, o TS
+    // dava erro: editingRecipe pode ser null.
+    if (editingRecipe?.id === recipe.id) {
+      setEditingRecipe(null)
+    }
   }
 
   return (
     <main className="min-h-screen bg-stone-50 px-4 py-10">
       <div className="mx-auto max-w-5xl">
         <h1 className="mb-8 text-3xl font-bold text-stone-900">As minhas receitas</h1>
-        <RecipeForm onAdd={handleAdd} />
-        <RecipeList recipes={recipes} />
+        {/* `key`: quando a receita a editar muda, o React cria um formulário
+            NOVO (com os valores dessa receita), em vez de reaproveitar o
+            antigo. Isto é React, não TypeScript. `?.` e `??` outra vez:
+            "o id da receita a editar, ou 'new' se não houver nenhuma". */}
+        <RecipeForm
+          key={editingRecipe?.id ?? 'new'}
+          recipeToEdit={editingRecipe}
+          onSubmit={handleSubmit}
+          onCancel={() => setEditingRecipe(null)}
+        />
+        <RecipeList recipes={recipes} onEdit={handleEdit} onDelete={handleDelete} />
       </div>
     </main>
   )

@@ -14,10 +14,20 @@ import type { BimbySpeed, BimbyStep, Recipe } from '../types/recipe'
 // lado dele. Regra prática: o tipo vive junto de quem o usa. Só sai
 // para um ficheiro partilhado quando mais de um sítio precisa dele.
 // ─────────────────────────────────────────────────────────────
-type RecipeCardProps = {
+//
+// ── FEATURE 5: `export` ──────────────────────────────────────
+// O RecipeList vai reutilizar parte destas props (ver o Pick lá).
+// Exportar um TIPO de um ficheiro de componente não incomoda o Vite:
+// os tipos desaparecem na compilação.
+export type RecipeCardProps = {
   // O cartão recebe a receita INTEIRA, por isso reutilizamos o tipo
   // Recipe em vez de repetir id, title, description...
   recipe: Recipe
+  // ── FEATURE 5 ──────────────────────────────────────────────
+  // O cartão não sabe editar nem apagar: só AVISA o pai de que o
+  // utilizador clicou, e entrega-lhe a receita.
+  onEdit: (recipe: Recipe) => void
+  onDelete: (recipe: Recipe) => void
 }
 
 // ── NOVO NA FEATURE 3 ────────────────────────────────────────
@@ -72,7 +82,7 @@ function BimbyStepItem({ step }: { step: BimbyStep }) {
 // Podemos usar `export function RecipeCard({ recipe }: {recipe: Recipe})`
 // se o tipo não for usado noutro lado e tiver apenas um ou dois campos,
 // mas é mais limpo criar um tipo próprio.
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, onEdit, onDelete }: RecipeCardProps) {
   // A partir daqui o editor SABE o que é `recipe`. Escreve `recipe.` e
   // vê o autocomplete. Escreve `recipe.titel` e vê o erro.
   return (
@@ -132,6 +142,16 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
       {recipe.notes && (
         <p className="mt-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">💡 {recipe.notes}</p>
       )}
+
+      {/* FEATURE 5: o cartão entrega a receita inteira ao pai. */}
+      <footer className="mt-6 flex gap-4 border-t border-stone-100 pt-4 text-sm font-medium">
+        <button type="button" onClick={() => onEdit(recipe)} className="text-emerald-700 hover:underline">
+          Editar
+        </button>
+        <button type="button" onClick={() => onDelete(recipe)} className="text-red-600 hover:underline">
+          Apagar
+        </button>
+      </footer>
     </article>
   )
 }

@@ -53,3 +53,20 @@ export function toBimbyStep(values: BimbyStepFormValues): BimbyStep {
     reverse: values.reverse,
   };
 }
+
+// ── FEATURE 5 ────────────────────────────────────────────────
+// O caminho inverso do toBimbyStep: para EDITAR uma receita, temos de
+// pôr os dados de um BimbyStep de volta nos inputs (strings).
+export function fromBimbyStep(step: BimbyStep): BimbyStepFormValues {
+  return {
+    key: crypto.randomUUID(),
+    description: step.description,
+    minutes: String(Math.floor(step.durationSeconds / 60)),
+    seconds: String(step.durationSeconds % 60),
+    // temperature é `number | undefined` → no input, undefined passa a ''
+    temperature: step.temperature === undefined ? "" : String(step.temperature),
+    speed: step.speed,
+    // reverse é `boolean | undefined` → `??` = "se for undefined, usa false"
+    reverse: step.reverse ?? false,
+  };
+}

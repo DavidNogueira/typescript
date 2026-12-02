@@ -63,9 +63,22 @@ type BimbyStepsFieldProps = {
 }
 
 export function BimbyStepsField({ steps, onChange }: BimbyStepsFieldProps) {
-  // Substitui o passo na posição `index` por `updated`.
-  function updateStep(index: number, updated: BimbyStepFormValues) {
-    onChange(steps.map((step, i) => (i === index ? updated : step)))
+  // ── FEATURE 5: Partial<T> ──────────────────────────────────
+  // ANTES: updateStep(index, updated: BimbyStepFormValues)
+  //   → tínhamos de passar o passo INTEIRO, mesmo para mudar um campo:
+  //     updateStep(index, { ...step, description: event.target.value })
+  //
+  // AGORA: `changes: Partial<BimbyStepFormValues>`
+  //   Partial<T> = "o mesmo tipo T, mas com TODOS os campos opcionais".
+  //   Ou seja, podemos passar só o que mudou:
+  //     updateStep(index, { description: event.target.value })
+  //
+  // E continua seguro: `{ descripton: '...' }` (typo) ou
+  // `{ minutes: 5 }` (número em vez de string) dão erro na mesma.
+  // Partial deixa omitir campos, não deixa inventar campos nem tipos.
+  // Passa o rato por cima de `changes` para veres o tipo "expandido".
+  function updateStep(index: number, changes: Partial<BimbyStepFormValues>) {
+    onChange(steps.map((step, i) => (i === index ? { ...step, ...changes } : step)))
   }
 
   function removeStep(index: number) {
@@ -94,24 +107,24 @@ export function BimbyStepsField({ steps, onChange }: BimbyStepsFieldProps) {
             placeholder="O que fazer (ex: Picar a cebola)"
             className={inputClass}
             value={step.description}
-            onChange={(event) => updateStep(index, { ...step, description: event.target.value })}
+            onChange={(event) => updateStep(index, { description: event.target.value })}
           />
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div>
               <label className={smallLabel}>Min</label>
               <input type="number" min={0} className={inputClass} value={step.minutes}
-                onChange={(event) => updateStep(index, { ...step, minutes: event.target.value })} />
+                onChange={(event) => updateStep(index, { minutes: event.target.value })} />
             </div>
             <div>
               <label className={smallLabel}>Seg</label>
               <input type="number" min={0} max={59} className={inputClass} value={step.seconds}
-                onChange={(event) => updateStep(index, { ...step, seconds: event.target.value })} />
+                onChange={(event) => updateStep(index, { seconds: event.target.value })} />
             </div>
             <div>
               <label className={smallLabel}>Temp (°C)</label>
               <input type="number" min={0} max={120} className={inputClass} value={step.temperature}
-                onChange={(event) => updateStep(index, { ...step, temperature: event.target.value })} />
+                onChange={(event) => updateStep(index, { temperature: event.target.value })} />
             </div>
             <div>
               <label className={smallLabel}>Velocidade</label>
@@ -119,7 +132,7 @@ export function BimbyStepsField({ steps, onChange }: BimbyStepsFieldProps) {
                 className={inputClass}
                 value={String(step.speed)}
                 // event.target.value é string → parseSpeed converte com segurança
-                onChange={(event) => updateStep(index, { ...step, speed: parseSpeed(event.target.value) })}
+                onChange={(event) => updateStep(index, { speed: parseSpeed(event.target.value) })}
               >
                 {BIMBY_SPEEDS.map((speed) => (
                   <option key={speed} value={String(speed)}>{speed}</option>
@@ -130,7 +143,7 @@ export function BimbyStepsField({ steps, onChange }: BimbyStepsFieldProps) {
 
           <label className="flex items-center gap-2 text-xs text-stone-600">
             <input type="checkbox" checked={step.reverse}
-              onChange={(event) => updateStep(index, { ...step, reverse: event.target.checked })} />
+              onChange={(event) => updateStep(index, { reverse: event.target.checked })} />
             Rotação inversa
           </label>
         </fieldset>
