@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { RecipeFilterBar } from './components/RecipeFilterBar'
 import { RecipeForm } from './components/RecipeForm'
 import { RecipeList } from './components/RecipeList'
+import { applyFilters, defaultFilters, type RecipeFilters } from './filters/recipeFilters'
 import { loadRecipes, saveRecipes } from './storage/recipeStorage'
 import type { NewRecipe, Recipe } from './types/recipe'
 
@@ -34,6 +36,15 @@ function App() {
   // uma receita. É o mesmo problema do `useState([])` → `never[]`
   // da feature 2: o valor inicial não chega para o TS adivinhar.
   const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null)
+
+  // ── FEATURE 6: FILTROS ─────────────────────────────────────
+  const [filters, setFilters] = useState<RecipeFilters>(defaultFilters)
+
+  // As receitas visíveis NÃO são estado: calculam-se a partir de `recipes`
+  // e `filters`. É a mesma ideia de derivar tipos, agora com valores:
+  // uma só fonte de verdade. O `recipes` continua completo, por isso
+  // filtrar nunca apaga nada do localStorage.
+  const visibleRecipes = applyFilters(recipes, filters)
 
   // Esta função tem de "encaixar" no tipo da prop `onSubmit` do formulário:
   //   (recipe: NewRecipe) => void
@@ -97,7 +108,15 @@ function App() {
           onSubmit={handleSubmit}
           onCancel={() => setEditingRecipe(null)}
         />
-        <RecipeList recipes={recipes} onEdit={handleEdit} onDelete={handleDelete} />
+        <RecipeFilterBar
+          filters={filters}
+          onChange={(changes) => setFilters((prev) => ({ ...prev, ...changes }))}
+        />
+        {recipes.length > 0 && visibleRecipes.length === 0 ? (
+          <p className="text-stone-500">Nenhuma receita corresponde aos filtros.</p>
+        ) : (
+          <RecipeList recipes={visibleRecipes} onEdit={handleEdit} onDelete={handleDelete} />
+        )}
       </div>
     </main>
   )

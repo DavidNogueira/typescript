@@ -1,4 +1,4 @@
-import type { BimbySpeed, BimbyStep, Recipe } from '../types/recipe'
+import { BIMBY_SPEEDS, type BimbySpeed, type BimbyStep, type Recipe } from '../types/recipe'
 
 // ═════════════════════════════════════════════════════════════
 // FEATURE 4: TYPE GUARDS
@@ -45,14 +45,16 @@ function isStringArray(value: unknown): value is string[] {
 // ─────────────────────────────────────────────────────────────
 // 2. VERIFICAR UNIÕES DE LITERAIS
 //
-// Para um BimbySpeed, verificamos cada possibilidade.
-// Repara que estamos a escrever as velocidades OUTRA VEZ (já estão no
-// tipo e no array do formulário). É mesmo um incómodo: a feature 6
-// (`as const`) vai resolvê-lo.
+// Feature 6: em vez de repetir as velocidades, perguntamos ao array
+// BIMBY_SPEEDS se alguma é igual ao valor recebido.
+//
+// PORQUE `.some` E NÃO `.includes(value)`?
+// Porque o `.includes` deste array só aceita um BimbySpeed, e `value`
+// é unknown (é precisamente isso que queremos descobrir!).
 // ─────────────────────────────────────────────────────────────
 function isBimbySpeed(value: unknown): value is BimbySpeed {
-  if (value === 'colher' || value === 'turbo') return true
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10
+  // esta função é um filtro: devolve true se o elemento cumpre a condição, false caso contrário.
+  return BIMBY_SPEEDS.some((speed) => speed === value)
 }
 
 // ─────────────────────────────────────────────────────────────

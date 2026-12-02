@@ -1,4 +1,4 @@
-import type { BimbySpeed } from '../types/recipe'
+import { BIMBY_SPEEDS, type BimbySpeed } from '../types/recipe'
 import { createEmptyStep, type BimbyStepFormValues } from './bimbyStepForm'
 
 // ═════════════════════════════════════════════════════════════
@@ -15,18 +15,11 @@ import { createEmptyStep, type BimbyStepFormValues } from './bimbyStepForm'
 // ─────────────────────────────────────────────────────────────
 // 1. AS VELOCIDADES PARA O <select>
 //
-// Repara num incómodo: as velocidades já estão escritas no tipo
-// BimbySpeed (types/recipe.ts) e agora temos de as escrever OUTRA VEZ
-// aqui, num array. Os tipos desaparecem quando a app corre, por isso
-// não dá para "percorrer" um tipo para gerar as <option>.
-//
-// O `: BimbySpeed[]` pelo menos garante que não pomos aqui uma
-// velocidade que não existe. Mas se te esqueceres de uma, o TS não diz
-// nada. Na feature 6 (`as const`) vamos resolver isto de vez: escrever
-// as velocidades UMA vez e DERIVAR o tipo a partir delas.
+// Feature 6: o array que estava aqui repetido mudou-se para
+// types/recipe.ts, e é dele que o tipo BimbySpeed é derivado.
+// Repara no import: BIMBY_SPEEDS é um VALOR (existe quando a app corre),
+// BimbySpeed é um TIPO (por isso leva `type` à frente).
 // ─────────────────────────────────────────────────────────────
-const BIMBY_SPEEDS: BimbySpeed[] = ['colher', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 'turbo']
-
 
 // ─────────────────────────────────────────────────────────────
 // 2. DE string PARA BimbySpeed, SEM MENTIR AO TS

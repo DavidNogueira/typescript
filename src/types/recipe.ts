@@ -10,9 +10,10 @@
 // outros ficheiros importam-na. É um "contrato": qualquer objeto que diga
 // ser uma Recipe TEM de ter exatamente estes campos, com estes tipos.
 //
-// Nota: este ficheiro não gera código JavaScript nenhum. Os tipos
-// desaparecem quando o código é compilado. Servem só para o editor e o
-// compilador te avisarem dos erros ANTES de correres a app.
+// Nota: os tipos desaparecem quando o código é compilado. Servem só para
+// o editor e o compilador te avisarem dos erros ANTES de correres a app.
+// (Feature 6: a única coisa deste ficheiro que existe mesmo em JavaScript
+// é o array BIMBY_SPEEDS. Tudo o resto são tipos.)
 // ─────────────────────────────────────────────────────────────
 
 // `type` vs `interface`: ver src/playground/type-vs-interface.ts.
@@ -61,7 +62,27 @@
 // Repara que a union mistura strings e números. Isso vai ser útil no
 // RecipeCard para mostrar "vel 5" vs "vel colher" (ver formatSpeed).
 // ─────────────────────────────────────────────────────────────
-export type BimbySpeed = 'colher' | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 'turbo'
+//
+// ── FEATURE 6: ESCREVER AS VELOCIDADES UMA SÓ VEZ ────────────
+// ANTES o tipo estava escrito à mão, e a lista repetia-se no formulário
+// e no type guard:
+//   type BimbySpeed = 'colher' | 1 | 2 | ... | 10 | 'turbo'
+//
+// Um tipo não pode gerar um array, porque desaparece na compilação.
+// Mas o contrário é possível: DERIVAR o tipo a partir do array.
+//
+// `as const` = "trata isto como valores fixos". Sem ele, o TS via só
+// (string | number)[] e perdia os valores exatos.
+// (Não confundas com o `as BimbySpeed` da feature 3: esse pede ao TS
+// para confiar em nós; o `as const` só lhe pede para ser mais preciso.)
+export const BIMBY_SPEEDS = ['colher', 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 'turbo'] as const
+
+// Lê-se de dentro para fora:
+//   typeof BIMBY_SPEEDS            → o TIPO do array (typeof do TypeScript!)
+//   (typeof BIMBY_SPEEDS)[number]  → o tipo do que está em qualquer posição
+// É a mesma ideia do Recipe['kind'], mas com a posição de um array.
+// Resultado: 'colher' | 1 | 2 | ... | 10 | 'turbo'. Igual ao de antes!
+export type BimbySpeed = (typeof BIMBY_SPEEDS)[number]
 
 // ─────────────────────────────────────────────────────────────
 // 2. A FORMA DE UM PASSO DE BIMBY
