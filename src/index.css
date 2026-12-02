@@ -1,1 +1,6 @@
 @import "tailwindcss";
+
+/* Com um modal aberto, a página por trás não faz scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

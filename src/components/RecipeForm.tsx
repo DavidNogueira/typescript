@@ -32,11 +32,11 @@ import { createEmptyStep, fromBimbyStep, toBimbyStep, type BimbyStepFormValues }
 //     `?`       → "podes nem passar esta prop" (fácil esquecer-te dela)
 //     `| null`  → "tens SEMPRE de passar, e dizer explicitamente que
 //                  não há nada a editar"
-//   Escolhemos `| null` porque o App guarda o estado de edição como
-//   `Recipe | null`, e assim passa-o diretamente, sem conversões.
+//   Escolhemos `| null` para o App ter de o dizer às claras: no modal
+//   de criar passa `null`, no de editar passa a receita (feature 6.1).
 //
 // • `onCancel: () => void` → uma função sem parâmetros. Só serve para
-//   avisar o App de que o utilizador desistiu de editar.
+//   avisar o App de que o utilizador desistiu (de criar ou de editar).
 type RecipeFormProps = {
   recipeToEdit: Recipe | null
   onSubmit: (recipe: NewRecipe) => void
@@ -215,8 +215,9 @@ export function RecipeForm({ recipeToEdit, onSubmit, onCancel }: RecipeFormProps
         ? { ...common, kind: 'bimby', steps: values.bimbySteps.map(toBimbyStep) }
         : { ...common, kind: 'traditional', steps: linesToArray(values.traditionalSteps) }
 
-    onSubmit(newRecipe) // entrega a receita ao App
-    setValues(emptyValues) // limpa o formulário
+    // Entrega a receita ao App, que fecha o modal. Já não é preciso limpar
+    // o formulário: da próxima vez que o modal abrir, nasce um novo.
+    onSubmit(newRecipe)
   }
 
   const inputClass =
@@ -224,9 +225,7 @@ export function RecipeForm({ recipeToEdit, onSubmit, onCancel }: RecipeFormProps
   const labelClass = 'mb-1 block text-sm font-medium text-stone-700'
 
   return (
-    <form onSubmit={handleSubmit} className="mb-10 space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold text-stone-900">{isEditing ? 'Editar receita' : 'Nova receita'}</h2>
-
+    <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className={labelClass} htmlFor="title">Título</label>
         <input
@@ -365,15 +364,13 @@ export function RecipeForm({ recipeToEdit, onSubmit, onCancel }: RecipeFormProps
         >
           {isEditing ? 'Guardar alterações' : 'Adicionar receita'}
         </button>
-        {isEditing && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg border border-stone-300 px-4 py-2 font-medium text-stone-700 hover:bg-stone-100"
-          >
-            Cancelar
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-stone-300 px-4 py-2 font-medium text-stone-700 hover:bg-stone-100"
+        >
+          Cancelar
+        </button>
       </div>
     </form>
   )

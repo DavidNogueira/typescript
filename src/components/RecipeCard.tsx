@@ -16,7 +16,7 @@ import type { BimbySpeed, BimbyStep, Recipe } from '../types/recipe'
 // ─────────────────────────────────────────────────────────────
 //
 // ── FEATURE 5: `export` ──────────────────────────────────────
-// O RecipeList vai reutilizar parte destas props (ver o Pick lá).
+// O RecipeRow reutiliza estas props (feature 6.1: ver o `&` lá).
 // Exportar um TIPO de um ficheiro de componente não incomoda o Vite:
 // os tipos desaparecem na compilação.
 export type RecipeCardProps = {
@@ -86,15 +86,13 @@ export function RecipeCard({ recipe, onEdit, onDelete }: RecipeCardProps) {
   // A partir daqui o editor SABE o que é `recipe`. Escreve `recipe.` e
   // vê o autocomplete. Escreve `recipe.titel` e vê o erro.
   return (
-    <article className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-      <header className="mb-3 flex items-start justify-between gap-4">
-        <h2 className="text-xl font-semibold text-stone-900">{recipe.title}</h2>
-        {recipe.kind === 'bimby' && (
-          <span className="shrink-0 rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">
-            Bimby
-          </span>
-        )}
-      </header>
+    // Feature 6.1: o título e a moldura passaram para o Modal.
+    <article>
+      {recipe.kind === 'bimby' && (
+        <span className="mb-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-800">
+          Bimby
+        </span>
+      )}
 
       <p className="mb-4 text-stone-600">{recipe.description}</p>
 
