@@ -24,7 +24,7 @@ export type BimbyStepFormValues = {
   minutes: string;
   seconds: string;
   temperature: string; // '' = sem temperatura
-  speed: BimbySpeed; // aqui já guardamos o tipo certo (ver parseSpeed no BimbyStepsField)
+  speed: BimbySpeed; // aqui já guardamos o tipo certo (ver handleChange no SelectField)
   reverse: boolean;
 };
 

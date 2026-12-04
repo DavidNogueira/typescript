@@ -1,4 +1,5 @@
-import { isKindFilter, isSortKey, KIND_LABELS, SORT_LABELS, type RecipeFilters } from '../filters/recipeFilters'
+import { KIND_LABELS, KIND_OPTIONS, SORT_LABELS, SORT_OPTIONS, type RecipeFilters } from '../filters/recipeFilters'
+import { SelectField } from './SelectField'
 
 // FEATURE 6: a barra de filtros. Não guarda estado: recebe os filtros e
 // avisa o App do que mudou. `Partial` outra vez, como na feature 5.
@@ -11,7 +12,7 @@ export function RecipeFilterBar({ filters, onChange }: RecipeFilterBarProps) {
   const inputClass =
     'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-900 focus:border-emerald-500 focus:outline-none'
   const labelClass = 'mb-1 block text-sm font-medium text-stone-700'
-
+// const bla = filters.kind === ''
   return (
     <section aria-label="Filtros" className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div>
@@ -26,26 +27,17 @@ export function RecipeFilterBar({ filters, onChange }: RecipeFilterBarProps) {
         />
       </div>
 
-      <div>
-        <label className={labelClass} htmlFor="filter-kind">Tipo</label>
-        <select
-          id="filter-kind"
-          className={inputClass}
-          value={filters.kind}
-          onChange={(event) => {
-            // Antes do `if`, `kind` é string. Dentro dele, é KindFilter.
-            // Experimenta apagar o `if` e lê o erro.
-            const kind = event.target.value
-            if (isKindFilter(kind)) onChange({ kind })
-          }}
-        >
-          {/* Object.entries transforma o objeto em pares [chave, texto].
-              As <option> são geradas a partir dos dados, não escritas à mão. */}
-          {Object.entries(KIND_LABELS).map(([kind, label]) => (
-            <option key={kind} value={kind}>{label}</option>
-          ))}
-        </select>
-      </div>
+      {/* ── FEATURE 7 ──────────────────────────────────────────
+          Não escrevemos o T em lado nenhum: o TS deduz-o das props.
+          Passa o rato por cima de `SelectField` e depois de `kind`:
+          aqui T = KindFilter, no de baixo T = SortKey. */}
+      <SelectField
+        label="Tipo"
+        value={filters.kind} //ele consegue deduzir que o T é KindFilter, porque o value é do tipo KindFilter.
+        options={KIND_OPTIONS}
+        getLabel={(kind) => KIND_LABELS[kind]}
+        onChange={(kind) => onChange({ kind })}
+      />
 
       <div>
         <label className={labelClass} htmlFor="filter-time">Tempo máximo (min)</label>
@@ -60,22 +52,13 @@ export function RecipeFilterBar({ filters, onChange }: RecipeFilterBarProps) {
         />
       </div>
 
-      <div>
-        <label className={labelClass} htmlFor="filter-sort">Ordenar por</label>
-        <select
-          id="filter-sort"
-          className={inputClass}
-          value={filters.sortBy}
-          onChange={(event) => {
-            const sortBy = event.target.value
-            if (isSortKey(sortBy)) onChange({ sortBy })
-          }}
-        >
-          {Object.entries(SORT_LABELS).map(([sortBy, label]) => (
-            <option key={sortBy} value={sortBy}>{label}</option>
-          ))}
-        </select>
-      </div>
+      <SelectField
+        label="Ordenar por"
+        value={filters.sortBy}
+        options={SORT_OPTIONS}
+        getLabel={(sortBy) => SORT_LABELS[sortBy]}
+        onChange={(sortBy) => onChange({ sortBy })}
+      />
     </section>
   )
 }

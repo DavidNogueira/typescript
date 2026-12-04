@@ -67,6 +67,13 @@ export function isSortKey(value: string): value is SortKey {
   return Object.hasOwn(SORT_LABELS, value)
 }
 
+// ── FEATURE 7: AS OPÇÕES PARA O SelectField ──────────────────
+// O Object.keys devolve sempre string[], mesmo num objeto com chaves
+// conhecidas. Mas o .filter() percebe type guards: se lhe dermos o
+// isKindFilter, o resultado já é KindFilter[]. Passa o rato por cima.
+export const KIND_OPTIONS = Object.keys(KIND_LABELS).filter(isKindFilter)
+export const SORT_OPTIONS = Object.keys(SORT_LABELS).filter(isSortKey)
+
 
 // ─────────────────────────────────────────────────────────────
 // 4. O ESTADO DOS FILTROS

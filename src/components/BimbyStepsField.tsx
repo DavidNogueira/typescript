@@ -1,5 +1,6 @@
-import { BIMBY_SPEEDS, type BimbySpeed } from '../types/recipe'
+import { BIMBY_SPEEDS } from '../types/recipe'
 import { createEmptyStep, type BimbyStepFormValues } from './bimbyStepForm'
+import { SelectField } from './SelectField'
 
 // ═════════════════════════════════════════════════════════════
 // FEATURE 3: o "pedaço" do formulário para editar passos de Bimby.
@@ -18,7 +19,7 @@ import { createEmptyStep, type BimbyStepFormValues } from './bimbyStepForm'
 // Feature 6: o array que estava aqui repetido mudou-se para
 // types/recipe.ts, e é dele que o tipo BimbySpeed é derivado.
 // Repara no import: BIMBY_SPEEDS é um VALOR (existe quando a app corre),
-// BimbySpeed é um TIPO (por isso leva `type` à frente).
+// por isso não leva `type` à frente, ao contrário de BimbyStepFormValues.
 // ─────────────────────────────────────────────────────────────
 
 // ─────────────────────────────────────────────────────────────
@@ -35,13 +36,10 @@ import { createEmptyStep, type BimbyStepFormValues } from './bimbyStepForm'
 // porque nós o mandámos calar.
 //
 // Em vez disso, procuramos o valor verdadeiro na lista.
-// O `.find()` devolve `BimbySpeed | undefined` (pode não encontrar!),
-// e o TS obriga-nos a decidir o que fazer nesse caso: `?? 1` = "se não
-// encontrares, usa 1".
+//
+// Feature 7: a função parseSpeed que fazia isto aqui desapareceu. O
+// SelectField faz o mesmo, para qualquer tipo de opções (ver handleChange).
 // ─────────────────────────────────────────────────────────────
-function parseSpeed(value: string): BimbySpeed {
-  return BIMBY_SPEEDS.find((speed) => String(speed) === value) ?? 1
-}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -119,19 +117,17 @@ export function BimbyStepsField({ steps, onChange }: BimbyStepsFieldProps) {
               <input type="number" min={0} max={120} className={inputClass} value={step.temperature}
                 onChange={(event) => updateStep(index, { temperature: event.target.value })} />
             </div>
-            <div>
-              <label className={smallLabel}>Velocidade</label>
-              <select
-                className={inputClass}
-                value={String(step.speed)}
-                // event.target.value é string → parseSpeed converte com segurança
-                onChange={(event) => updateStep(index, { speed: parseSpeed(event.target.value) })}
-              >
-                {BIMBY_SPEEDS.map((speed) => (
-                  <option key={speed} value={String(speed)}>{speed}</option>
-                ))}
-              </select>
-            </div>
+            {/* FEATURE 7: T = BimbySpeed, uma mistura de números e strings.
+                O `speed` chega já com o tipo certo: 5, e não '5'. */}
+            <SelectField
+              small
+              label="Velocidade"
+              value={step.speed}
+              options={BIMBY_SPEEDS}
+              //este getLabel é só para mostrar a velocidade no select. O speed é um BimbySpeed, que é um número ou uma string. O getLabel tem de devolver uma string, por isso fazemos um cast para string.
+              getLabel={(speed) => String(speed)}// temos que fazer um cast para string, porque o getLabel tem de devolver uma string. O speed é um BimbySpeed, que é um número ou uma string.
+              onChange={(speed) => updateStep(index, { speed })}
+            />
           </div>
 
           <label className="flex items-center gap-2 text-xs text-stone-600">
