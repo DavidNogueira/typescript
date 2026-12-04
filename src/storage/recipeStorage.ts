@@ -1,89 +1,24 @@
-import { recipes as exampleRecipes } from '../data/recipes'
 import type { Recipe } from '../types/recipe'
 import { isRecipe } from '../validation/recipeGuards'
 
 // ═════════════════════════════════════════════════════════════
-// FEATURE 4: LER E GUARDAR RECEITAS NO localStorage
+// FEATURE 4: VALIDAR AS RECEITAS QUE VÊM DO localStorage
 //
-// O localStorage só guarda TEXTO. Por isso:
-//   guardar → JSON.stringify(receitas)  (array → texto)
-//   ler     → JSON.parse(texto)         (texto → ???)
-//
-// O "???" é o problema central desta feature.
+// ── FEATURE 8 ────────────────────────────────────────────────
+// Este ficheiro tinha o loadRecipes e o saveRecipes. Dividiu-se em dois:
+//   • o que serve para QUALQUER tipo (ler, JSON, guardar) foi para
+//     hooks/useLocalStorage.ts;
+//   • o que só tem a ver com RECEITAS ficou aqui.
 // ═════════════════════════════════════════════════════════════
 
-const STORAGE_KEY = 'recipes'
-
-export function saveRecipes(recipes: Recipe[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes))
-}
-
-// O tipo de retorno `: Recipe[]` é uma PROMESSA a quem chama esta
-// função: "devolvo-te SEMPRE um array de receitas válidas".
-// Tudo o que está lá dentro serve para cumprir essa promessa.
-export function loadRecipes(): Recipe[] {
-  // ─────────────────────────────────────────────────────────────
-  // 1. NARROWING DE null
-  //
-  // getItem devolve `string | null` (passa o rato por cima):
-  // null quando ainda não há nada guardado (ex: primeira visita).
-  // O TS não deixa usar `raw` como string sem tratares o null primeiro.
-  // ─────────────────────────────────────────────────────────────
-  const raw = localStorage.getItem(STORAGE_KEY)
-  console.log('raw>>>', raw)
-  if (raw === null) {
-    return exampleRecipes
-  }
-  // Aqui o TS já sabe que `raw` é string.
-
-  // ─────────────────────────────────────────────────────────────
-  // 2. any vs unknown: A PARTE MAIS IMPORTANTE DESTA FEATURE
-  //
-  // JSON.parse devolve `any`. `any` significa "desliga o TypeScript":
-  // podes fazer o que quiseres com o valor, e o TS não verifica NADA.
-  //
-  //   const data = JSON.parse(raw)   // data: any
-  //   data.foo.bar.baz()             // ✅ o TS aceita... e rebenta no browser
-  //   const r: Recipe[] = data       // ✅ o TS aceita... mesmo que seja lixo
-  //
-  // Por isso anotamos `: unknown`. `unknown` significa "não sei o que
-  // é, por isso NÃO te deixo fazer nada até provares o que é":
-  //
-  //   const data: unknown = JSON.parse(raw)
-  //   data.foo                       // ❌ erro
-  //   const r: Recipe[] = data       // ❌ erro
-  //
-  // Os dois aceitam qualquer valor. A diferença:
-  //   any     → "confia em tudo"    (o TS deixa de te proteger)
-  //   unknown → "não confies em nada" (o TS obriga-te a verificar)
-  //
-  // Regra prática: quando não sabes o tipo de algo, usa `unknown`.
-  // ─────────────────────────────────────────────────────────────
-  let data: unknown
-  try {
-    data = JSON.parse(raw)
-  } catch (error) {
-    // ───────────────────────────────────────────────────────────
-    // 3. O ERRO DE UM catch TAMBÉM É unknown
-    //
-    // Em JavaScript pode-se fazer `throw` de QUALQUER coisa (um texto,
-    // um número...), não só de objetos Error. Por isso o TS diz que
-    // `error` é unknown. Para usar `error.message` temos de provar que
-    // é um Error: `instanceof` é outra forma de narrowing.
-    // ───────────────────────────────────────────────────────────
-    const message = error instanceof Error ? error.message : String(error)
-    console.warn('Dados guardados não são JSON válido:', message)
-    return exampleRecipes
-  }
-
-  // ─────────────────────────────────────────────────────────────
-  // 4. USAR OS TYPE GUARDS
-  //
+// Recebe `unknown` (não sabemos o que estava guardado) e devolve receitas
+// válidas, ou undefined se aquilo nem sequer for uma lista.
+// Encaixa no tipo Parse<T> do hook, com T = Recipe[].
+export function parseRecipes(data: unknown): Recipe[] | undefined {
   // Array.isArray faz narrowing: depois disto, `data` é um array.
-  // ─────────────────────────────────────────────────────────────
   if (!Array.isArray(data)) {
     console.warn('Dados guardados não são uma lista. A usar as receitas de exemplo.')
-    return exampleRecipes
+    return undefined
   }
 
   // ⚠️ ARMADILHA: passa o rato por cima de `data` na linha abaixo.

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Modal } from './components/Modal'
 import { RecipeCard } from './components/RecipeCard'
 import { RecipeFilterBar } from './components/RecipeFilterBar'
 import { RecipeForm } from './components/RecipeForm'
 import { RecipeList } from './components/RecipeList'
-import { applyFilters, defaultFilters, type RecipeFilters } from './filters/recipeFilters'
-import { loadRecipes, saveRecipes } from './storage/recipeStorage'
+import { recipes as exampleRecipes } from './data/recipes'
+import { applyFilters, defaultFilters, parseFilters } from './filters/recipeFilters'
+import { useLocalStorage } from './hooks/useLocalStorage'
+import { parseRecipes } from './storage/recipeStorage'
 import type { NewRecipe, Recipe } from './types/recipe'
 
 // ═════════════════════════════════════════════════════════════
@@ -34,24 +36,18 @@ type ModalState =
 function App() {
   // ── NOVO NA FEATURE 2 ──────────────────────────────────────
   // As receitas passam a ser ESTADO (podem mudar: vamos adicionar).
-  // `<Recipe[]>`: "este estado é sempre um array de receitas".
-  // Agora o TS impede-te de fazer, por exemplo, setRecipes('olá').
   //
-  // ── FEATURE 4 ──────────────────────────────────────────────
-  // Repara: passamos `loadRecipes` (a FUNÇÃO), não `loadRecipes()`.
-  // O useState aceita as duas coisas. O tipo do parâmetro é, de forma
-  // simplificada, `T | (() => T)`: "um valor do tipo T, OU uma função
-  // que devolve um T". Uma union, mais uma vez!
-  // Com a função, o React só a chama na primeira renderização, em vez
-  // de ler o localStorage sempre que o componente renderiza.
-  // loadRecipes without "()" is called (lazy initialization)
-  const [recipes, setRecipes] = useState<Recipe[]>(loadRecipes) 
-
-  // Sempre que `recipes` muda, guardamos no localStorage.
-  // `saveRecipes` só aceita Recipe[], por isso nunca guardamos lixo.
-  useEffect(() => {
-    saveRecipes(recipes)
-  }, [recipes])
+  // ── FEATURE 8 ──────────────────────────────────────────────
+  // Era um useState<Recipe[]>(loadRecipes) mais um useEffect para guardar.
+  // Agora o nosso hook faz as duas coisas, e usa-se como o useState.
+  //
+  // Não escrevemos o T: o TS deduz T = Recipe[] a partir do valor inicial
+  // e do parseRecipes. Passa o rato por cima de `useLocalStorage`.
+  // Continua a ser impossível fazer, por exemplo, setRecipes('olá').
+  //
+  // Repara: `parseRecipes` sem `()`. Entregamos a FUNÇÃO, e é o hook que
+  // a chama quando precisar (como o `loadRecipes` na feature 4).
+  const [recipes, setRecipes] = useLocalStorage('recipes', exampleRecipes, parseRecipes)
 
   // ── FEATURE 6.1 (substitui o `editingRecipe` da feature 5) ──
   // O `<ModalState>` é OBRIGATÓRIO. Sem ele, o TS inferia o tipo
@@ -65,7 +61,9 @@ function App() {
   }
 
   // ── FEATURE 6: FILTROS ─────────────────────────────────────
-  const [filters, setFilters] = useState<RecipeFilters>(defaultFilters)
+  // Feature 8: o mesmo hook, agora com T = RecipeFilters. Os filtros
+  // passam a sobreviver quando recarregas a página.
+  const [filters, setFilters] = useLocalStorage('recipe-filters', defaultFilters, parseFilters)
 
   // As receitas visíveis NÃO são estado: calculam-se a partir de `recipes`
   // e `filters`. É a mesma ideia de derivar tipos, agora com valores:

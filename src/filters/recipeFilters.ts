@@ -132,3 +132,26 @@ export function applyFilters(recipes: Recipe[], filters: RecipeFilters): Recipe[
 
   return sortRecipes(filtered, filters.sortBy)
 }
+
+
+// ─────────────────────────────────────────────────────────────
+// 6. FEATURE 8: VALIDAR OS FILTROS GUARDADOS
+//
+// O mesmo que o parseRecipes, mas para filtros. O isKindFilter e o
+// isSortKey da feature 6 servem outra vez. Como só aceitam strings,
+// primeiro provamos que o valor é uma string.
+// ─────────────────────────────────────────────────────────────
+function isRecipeFilters(value: unknown): value is RecipeFilters {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'search' in value && typeof value.search === 'string' &&
+    'kind' in value && typeof value.kind === 'string' && isKindFilter(value.kind) &&
+    'maxMinutes' in value && typeof value.maxMinutes === 'string' &&
+    'sortBy' in value && typeof value.sortBy === 'string' && isSortKey(value.sortBy)
+  )
+}
+
+export function parseFilters(data: unknown): RecipeFilters | undefined {
+  return isRecipeFilters(data) ? data : undefined
+}
