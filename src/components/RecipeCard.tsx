@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { scaleIngredient } from '../scaling/scaleIngredient'
 import type { BimbySpeed, BimbyStep, Recipe } from '../types/recipe'
 import { assertNever } from '../utils/assertNever'
 
@@ -93,6 +95,13 @@ function BimbyStepItem({ step }: { step: BimbyStep }) {
 export function RecipeCard({ recipe, onEdit, onDelete }: RecipeCardProps) {
   // A partir daqui o editor SABE o que é `recipe`. Escreve `recipe.` e
   // vê o autocomplete. Escreve `recipe.titel` e vê o erro.
+
+  // ── FEATURE 10 ─────────────────────────────────────────────
+  // As pessoas escolhidas aqui NÃO alteram a receita guardada: são só para
+  // ver as quantidades. Por isso é um useState local, e não um dispatch.
+  const [servings, setServings] = useState(recipe.servings)
+  const factor = servings / recipe.servings
+
   return (
     // Feature 6.1: o título e a moldura passaram para o Modal.
     <article>
@@ -106,17 +115,51 @@ export function RecipeCard({ recipe, onEdit, onDelete }: RecipeCardProps) {
 
       <div className="mb-4 flex gap-4 text-sm text-stone-500">
         <span>⏱ {recipe.prepTimeMinutes} min</span>
-        <span>🍽 {recipe.servings} pessoas</span>
+      </div>
+
+      {/* FEATURE 10: escolher o número de pessoas */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-stone-700">
+        <span>🍽</span>
+        <button
+          type="button"
+          aria-label="Menos pessoas"
+          disabled={servings <= 1}
+          onClick={() => setServings(servings - 1)}
+          className="h-8 w-8 rounded-lg border border-stone-300 hover:bg-stone-100 disabled:opacity-40"
+        >
+          −
+        </button>
+        <span className="min-w-20 text-center font-medium">{servings} {servings === 1 ? 'pessoa' : 'pessoas'}</span>
+        <button
+          type="button"
+          aria-label="Mais pessoas"
+          onClick={() => setServings(servings + 1)}
+          className="h-8 w-8 rounded-lg border border-stone-300 hover:bg-stone-100"
+        >
+          +
+        </button>
+        {servings !== recipe.servings && (
+          <button type="button" onClick={() => setServings(recipe.servings)} className="text-emerald-700 hover:underline">
+            Repor ({recipe.servings})
+          </button>
+        )}
       </div>
 
       <h3 className="mb-1 font-medium text-stone-800">Ingredientes</h3>
       <ul className="mb-4 list-inside list-disc text-sm text-stone-700">
         {recipe.ingredients.map((ingredient) => (
-          <li key={ingredient}>{ingredient}</li>
+          // A `key` continua a ser o texto ORIGINAL: é a mesma linha da
+          // receita, só a mostramos de outra maneira.
+          <li key={ingredient}>{scaleIngredient(ingredient, factor)}</li>
         ))}
       </ul>
 
       <h3 className="mb-1 font-medium text-stone-800">Preparação</h3>
+      {factor !== 1 && (
+        <p className="mb-2 text-xs text-amber-700">
+          Os passos estão escritos para {recipe.servings} pessoas: ajusta as quantidades e os tempos à mão.
+        </p>
+      )}
       {/* ═══════════════════════════════════════════════════════
           FEATURE 3: NARROWING PELA UNIÃO DISCRIMINADA
 
