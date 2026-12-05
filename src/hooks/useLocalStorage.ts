@@ -35,7 +35,8 @@ type Parse<T> = (data: unknown) => T | undefined
 // ─────────────────────────────────────────────────────────────
 // 2. LER (o código da feature 4, agora para qualquer T)
 // ─────────────────────────────────────────────────────────────
-function readStorage<T>(key: string, initialValue: T, parse: Parse<T>): T {
+// (Feature 9: exportada, porque o useRecipes também precisa dela.)
+export function readStorage<T>(key: string, initialValue: T, parse: Parse<T>): T {
   // NARROWING DE null
   // getItem devolve `string | null` (passa o rato por cima):
   // null quando ainda não há nada guardado (ex: primeira visita).

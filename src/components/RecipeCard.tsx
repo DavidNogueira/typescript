@@ -1,4 +1,5 @@
 import type { BimbySpeed, BimbyStep, Recipe } from '../types/recipe'
+import { assertNever } from '../utils/assertNever'
 
 // ─────────────────────────────────────────────────────────────
 // PORQUE UM TIPO PARA AS PROPS?
@@ -53,7 +54,14 @@ function formatSpeed(speed: BimbySpeed): string {
     return `vel ${speed}`
   }
   // Aqui o speed já só pode ser 'colher' | 'turbo'.
-  return speed === 'colher' ? 'vel colher' : 'turbo'
+  //
+  // ── FEATURE 9 ──────────────────────────────────────────────
+  // ANTES: return speed === 'colher' ? 'vel colher' : 'turbo'
+  // Se acrescentasses 'amassar' às BIMBY_SPEEDS, aparecia "turbo", sem
+  // nenhum erro. Agora o TS avisa AQUI que falta tratar 'amassar'.
+  if (speed === 'colher') return 'vel colher'
+  if (speed === 'turbo') return 'turbo'
+  return assertNever(speed)
 }
 
 // Um pequeno componente só para um passo de Bimby.

@@ -4,10 +4,9 @@ import { RecipeCard } from './components/RecipeCard'
 import { RecipeFilterBar } from './components/RecipeFilterBar'
 import { RecipeForm } from './components/RecipeForm'
 import { RecipeList } from './components/RecipeList'
-import { recipes as exampleRecipes } from './data/recipes'
 import { applyFilters, defaultFilters, parseFilters } from './filters/recipeFilters'
 import { useLocalStorage } from './hooks/useLocalStorage'
-import { parseRecipes } from './storage/recipeStorage'
+import { useRecipes } from './hooks/useRecipes'
 import type { NewRecipe, Recipe } from './types/recipe'
 
 // ═════════════════════════════════════════════════════════════
@@ -37,17 +36,11 @@ function App() {
   // ── NOVO NA FEATURE 2 ──────────────────────────────────────
   // As receitas passam a ser ESTADO (podem mudar: vamos adicionar).
   //
-  // ── FEATURE 8 ──────────────────────────────────────────────
-  // Era um useState<Recipe[]>(loadRecipes) mais um useEffect para guardar.
-  // Agora o nosso hook faz as duas coisas, e usa-se como o useState.
-  //
-  // Não escrevemos o T: o TS deduz T = Recipe[] a partir do valor inicial
-  // e do parseRecipes. Passa o rato por cima de `useLocalStorage`.
-  // Continua a ser impossível fazer, por exemplo, setRecipes('olá').
-  //
-  // Repara: `parseRecipes` sem `()`. Entregamos a FUNÇÃO, e é o hook que
-  // a chama quando precisar (como o `loadRecipes` na feature 4).
-  const [recipes, setRecipes] = useLocalStorage('recipes', exampleRecipes, parseRecipes)
+  // ── FEATURE 9 ──────────────────────────────────────────────
+  // Já não há setRecipes. O `dispatch` só aceita uma RecipesAction, ou
+  // seja, uma das três coisas que podem acontecer à lista.
+  // Escreve `dispatch({ type: '' })` e pede o autocomplete dentro das aspas.
+  const [recipes, dispatch] = useRecipes()
 
   // ── FEATURE 6.1 (substitui o `editingRecipe` da feature 5) ──
   // O `<ModalState>` é OBRIGATÓRIO. Sem ele, o TS inferia o tipo
@@ -61,8 +54,15 @@ function App() {
   }
 
   // ── FEATURE 6: FILTROS ─────────────────────────────────────
-  // Feature 8: o mesmo hook, agora com T = RecipeFilters. Os filtros
-  // passam a sobreviver quando recarregas a página.
+  // Feature 8: o nosso hook usa-se como o useState, mas guarda o valor no
+  // localStorage. Não escrevemos o T: o TS deduz T = RecipeFilters a partir
+  // do valor inicial e do parseFilters.
+  //
+  // Repara: `parseFilters` sem `()`. Entregamos a FUNÇÃO, e é o hook que
+  // a chama quando precisar.
+  //
+  // PORQUE NÃO UM REDUCER AQUI TAMBÉM? Porque os filtros só mudam de uma
+  // maneira: troca-se um campo. Não há "coisas que acontecem" para listar.
   const [filters, setFilters] = useLocalStorage('recipe-filters', defaultFilters, parseFilters)
 
   // As receitas visíveis NÃO são estado: calculam-se a partir de `recipes`
@@ -87,9 +87,7 @@ function App() {
     // Experimenta ler `modal.recipe` fora do `if`.
     if (modal.type === 'edit') {
       const updated: Recipe = { ...newRecipe, id: modal.recipe.id }
-      // Forma com função do setRecipes (o `(prevState: S) => S` do
-      // SetStateAction, como prometido na feature 4).
-      setRecipes((prev) => prev.map((recipe) => (recipe.id === updated.id ? updated : recipe)))
+      dispatch({ type: 'updated', recipe: updated })
       closeModal()
       return
     }
@@ -97,7 +95,7 @@ function App() {
     // Aqui é o único sítio onde um NewRecipe "ganha" um id NOVO.
     // "dá-me uma receita sem id, eu transformo-a numa receita com id".
     const recipe: Recipe = { ...newRecipe, id: crypto.randomUUID() }
-    setRecipes((prev) => [recipe, ...prev])
+    dispatch({ type: 'added', recipe })
     closeModal()
   }
 
@@ -114,7 +112,7 @@ function App() {
   function handleDelete(recipe: Recipe) {
     if (!window.confirm(`Apagar "${recipe.title}"?`)) return
 
-    setRecipes((prev) => prev.filter((r) => r.id !== recipe.id))
+    dispatch({ type: 'deleted', id: recipe.id })
     closeModal() // podemos ter apagado a partir do modal de detalhes
   }
 
